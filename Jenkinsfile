@@ -4,13 +4,13 @@ pipeline {
 
     environment {
         DOCKERHUB_USER = 'YOUR_DOCKERHUB_USERNAME'
-        IMAGE_NAME = 'jenkins-calculator'
-        SONAR_PROJECT_KEY = 'jenkins-calculator'
+        IMAGE_NAME = 'second-ia'
+        SONAR_PROJECT_KEY = 'Second-IA'
     }
 
     stages {
 
-        stage('Checkout from GitHub') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
@@ -37,21 +37,18 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    bat """
-                    mvn sonar:sonar ^
-                    -Dsonar.projectKey=%SONAR_PROJECT_KEY%
-                    """
+                    bat 'mvn sonar:sonar'
                 }
             }
         }
 
-        stage('Docker Image Build') {
+        stage('Docker Build') {
             steps {
                 bat 'docker build -t %DOCKERHUB_USER%/%IMAGE_NAME%:latest .'
             }
         }
 
-        stage('Push to DockerHub') {
+        stage('DockerHub Push') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -73,15 +70,11 @@ pipeline {
 
     post {
         success {
-            echo 'SUCCESS: GitHub to Jenkins to SonarQube to DockerHub'
+            echo 'Second-IA CI/CD Pipeline completed successfully!'
         }
 
         failure {
-            echo 'ERROR: Pipeline failed. Check Console Output.'
-        }
-
-        always {
-            echo 'Pipeline execution completed.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
