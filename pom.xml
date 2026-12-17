@@ -3,8 +3,7 @@
 
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
     <modelVersion>4.0.0</modelVersion>
 
@@ -16,7 +15,7 @@
 
     <name>Second-IA</name>
     <description>
-        Calculator application for Jenkins CI/CD,
+        Area Calculator application for Jenkins CI/CD,
         SonarQube and DockerHub integration
     </description>
 
@@ -71,11 +70,18 @@
                 <version>3.5.2</version>
             </plugin>
 
-            <!-- JAR Packaging -->
+            <!-- Executable JAR Packaging -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>App</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
             </plugin>
 
             <!-- SonarQube Scanner -->
