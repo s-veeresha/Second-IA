@@ -1,97 +1,71 @@
-<?xml version="1.0" encoding="UTF-8"?>
 
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+pipeline {
 
-    <modelVersion>4.0.0</modelVersion>
+    agent any
 
-    <!-- Project Information -->
-    <groupId>com.example</groupId>
-    <artifactId>Second-IA</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
-    <packaging>jar</packaging>
+    tools {
+        jdk 'JDK17'
+        maven 'Maven3'
+    }
 
-    <name>Second-IA</name>
-    <description>
-        Area Calculator application for Jenkins CI/CD,
-        SonarQube and DockerHub integration
-    </description>
+    stages {
 
-    <!-- Properties -->
-    <properties>
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
 
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        stage('Build') {
+            steps {
+                bat 'mvn -B clean compile'
+            }
+        }
 
-        <junit.version>5.11.4</junit.version>
+        stage('Test') {
+            steps {
+                bat 'mvn -B test'
+            }
+        }
 
-        <sonar.maven.plugin.version>5.1.0.4751</sonar.maven.plugin.version>
-        <sonar.projectKey>Second-IA</sonar.projectKey>
-        <sonar.projectName>Second-IA</sonar.projectName>
+        stage('Package') {
+            steps {
+                bat 'mvn -B package'
+            }
+        }
 
-    </properties>
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv(
+                    credentialsId: 'sonar-token',
+                    installationName: 'SonarQube'
+                ) {
+                    bat 'mvn -B sonar:sonar'
+                }
+            }
+        }
 
-    <!-- Dependencies -->
-    <dependencies>
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+    }
 
-        <!-- JUnit 5 -->
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>${junit.version}</version>
-            <scope>test</scope>
-        </dependency>
+    post {
 
-    </dependencies>
+        success {
+            echo 'Build and SonarQube Analysis Successful!'
+        }
 
-    <!-- Build Configuration -->
-    <build>
+        failure {
+            echo 'Pipeline Failed! Check Console Output.'
+        }
 
-        <plugins>
-
-            <!-- Maven Compiler -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
-                <configuration>
-                    <source>17</source>
-                    <target>17</target>
-                </configuration>
-            </plugin>
-
-            <!-- JUnit Test Execution -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.2</version>
-            </plugin>
-
-            <!-- Executable JAR Packaging -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.2</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>App</mainClass>
-                        </manifest>
-                    </archive>
-                </configuration>
-            </plugin>
-
-            <!-- SonarQube Scanner -->
-            <plugin>
-                <groupId>org.sonarsource.scanner.maven</groupId>
-                <artifactId>sonar-maven-plugin</artifactId>
-                <version>${sonar.maven.plugin.version}</version>
-            </plugin>
-
-        </plugins>
-
-    </build>
-
-</project>
+        always {
+            echo 'SonarQube Practical Completed.'
+        }
+    }
+}
