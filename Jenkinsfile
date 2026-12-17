@@ -1,11 +1,11 @@
 
 pipeline {
+
     agent any
 
-    environment {
-        DOCKERHUB_USER = 'YOUR_DOCKERHUB_USERNAME'
-        IMAGE_NAME = 'second-ia'
-        SONAR_PROJECT_KEY = 'Second-IA'
+    tools {
+        jdk 'JDK17'
+        maven 'Maven3'
     }
 
     stages {
@@ -18,63 +18,54 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat 'mvn clean compile'
+                bat 'mvn -B clean compile'
             }
         }
 
-        stage('Unit Testing') {
+        stage('Test') {
             steps {
-                bat 'mvn test'
+                bat 'mvn -B test'
             }
         }
 
         stage('Package') {
             steps {
-                bat 'mvn package -DskipTests'
+                bat 'mvn -B package'
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    bat 'mvn sonar:sonar'
+                withSonarQubeEnv(
+                    installationName: 'SonarQube',
+                    credentialsId: 'sonar-token'
+                ) {
+                    bat 'mvn -B sonar:sonar'
                 }
             }
         }
 
-        stage('Docker Build') {
+        stage('Quality Gate') {
             steps {
-                bat 'docker build -t %DOCKERHUB_USER%/%IMAGE_NAME%:latest .'
-            }
-        }
-
-        stage('DockerHub Push') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_PASS'
-                    )
-                ]) {
-                    bat '''
-                    @echo off
-                    echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
-                    docker push %DOCKER_USER%/%IMAGE_NAME%:latest
-                    docker logout
-                    '''
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
     }
 
     post {
+
         success {
-            echo 'Second-IA CI/CD Pipeline completed successfully!'
+            echo 'Second-IA Build and SonarQube Analysis Successful!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'Second-IA Pipeline Failed! Check Console Output.'
+        }
+
+        always {
+            echo 'Second-IA SonarQube Practical Completed.'
         }
     }
 }
