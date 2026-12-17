@@ -1,15 +1,16 @@
+
 pipeline {
     agent any
 
     tools {
         maven 'maven3'
-        jdk   'JDK 25'
+        jdk 'JDK 25'
     }
 
     environment {
-        DOCKERHUB_USER = 'your-dockerhub-username'      // CHANGE
-        IMAGE_NAME     = "${DOCKERHUB_USER}/second-ia"
-        IMAGE_TAG      = "${BUILD_NUMBER}"
+        DOCKERHUB_USER = 'your-dockerhub-username'
+        IMAGE_NAME = "${DOCKERHUB_USER}/second-ia"
+        IMAGE_TAG = "${BUILD_NUMBER}"
     }
 
     options {
@@ -20,7 +21,8 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'main', url: 'https://github.com/s-veeresha/Second-IA.git'
+                git branch: 'main',
+                    url: 'https://github.com/s-veeresha/Second-IA.git'
             }
         }
 
@@ -30,7 +32,8 @@ pipeline {
             }
             post {
                 always {
-                    junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true,
+                          testResults: '**/target/surefire-reports/*.xml'
                 }
             }
         }
@@ -38,7 +41,14 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    bat 'mvn sonar:sonar'
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonar-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        bat 'mvn sonar:sonar -Dsonar.login=%SONAR_TOKEN%'
+                    }
                 }
             }
         }
@@ -54,7 +64,8 @@ pipeline {
         stage('Package') {
             steps {
                 bat 'mvn package -DskipTests'
-                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+                archiveArtifacts artifacts: 'target/*.jar',
+                                 fingerprint: true
             }
         }
 
@@ -66,9 +77,13 @@ pipeline {
 
         stage('Docker Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-                                                  usernameVariable: 'DH_USER',
-                                                  passwordVariable: 'DH_PASS')]) {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DH_USER',
+                        passwordVariable: 'DH_PASS'
+                    )
+                ]) {
                     bat '@echo %DH_PASS%| docker login -u %DH_USER% --password-stdin'
                     bat "docker push ${IMAGE_NAME}:${IMAGE_TAG}"
                     bat "docker push ${IMAGE_NAME}:latest"
@@ -82,7 +97,11 @@ pipeline {
             bat(script: 'docker logout', returnStatus: true)
             deleteDir()
         }
-        success { echo "Pushed ${IMAGE_NAME}:${IMAGE_TAG}" }
-        failure { echo 'Pipeline failed.' }
+        success {
+            echo "Pushed ${IMAGE_NAME}:${IMAGE_TAG}"
+        }
+        failure {
+            echo 'Pipeline failed.'
+        }
     }
 }
