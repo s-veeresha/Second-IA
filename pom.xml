@@ -1,71 +1,59 @@
 
-pipeline {
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
-    agent any
+    <modelVersion>4.0.0</modelVersion>
 
-    tools {
-        jdk 'JDK17'
-        maven 'Maven3'
-    }
+    <groupId>com.example</groupId>
+    <artifactId>Second-IA</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
 
-    stages {
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <junit.version>5.11.4</junit.version>
 
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
+        <sonar.projectKey>Second-IA</sonar.projectKey>
+        <sonar.projectName>Second-IA</sonar.projectName>
+    </properties>
 
-        stage('Build') {
-            steps {
-                bat 'mvn -B clean compile'
-            }
-        }
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 
-        stage('Test') {
-            steps {
-                bat 'mvn -B test'
-            }
-        }
+    <build>
+        <plugins>
 
-        stage('Package') {
-            steps {
-                bat 'mvn -B package'
-            }
-        }
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>${maven.compiler.release}</release>
+                </configuration>
+            </plugin>
 
-        stage('SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv(
-                    credentialsId: 'sonar-token',
-                    installationName: 'SonarQube'
-                ) {
-                    bat 'mvn -B sonar:sonar'
-                }
-            }
-        }
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
 
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
-    }
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>5.1.0.4751</version>
+            </plugin>
 
-    post {
+        </plugins>
+    </build>
 
-        success {
-            echo 'Build and SonarQube Analysis Successful!'
-        }
-
-        failure {
-            echo 'Pipeline Failed! Check Console Output.'
-        }
-
-        always {
-            echo 'SonarQube Practical Completed.'
-        }
-    }
-}
+</project>
