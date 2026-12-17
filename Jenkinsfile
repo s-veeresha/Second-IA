@@ -1,46 +1,33 @@
-
 pipeline {
-
     agent any
 
     tools {
-        jdk 'JDK17'
         maven 'Maven3'
+        jdk   'JDK17'
     }
 
     stages {
-
         stage('Checkout') {
             steps {
-                checkout scm
+                git branch: 'main', url: 'https://github.com/s-veeresha/Second-IA.git'
             }
         }
 
-        stage('Build') {
+        stage('Build & Test') {
             steps {
-                bat 'mvn -B clean compile'
+                sh 'mvn clean verify'
             }
-        }
-
-        stage('Test') {
-            steps {
-                bat 'mvn -B test'
-            }
-        }
-
-        stage('Package') {
-            steps {
-                bat 'mvn -B package'
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
+                }
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv(
-                    installationName: 'SonarQube',
-                    credentialsId: 'sonar-token'
-                ) {
-                    bat 'mvn -B sonar:sonar'
+                withSonarQubeEnv('SonarQube') {      // must match the server name in Jenkins
+                    sh 'mvn sonar:sonar'
                 }
             }
         }
@@ -52,20 +39,12 @@ pipeline {
                 }
             }
         }
-    }
 
-    post {
-
-        success {
-            echo 'Second-IA Build and SonarQube Analysis Successful!'
-        }
-
-        failure {
-            echo 'Second-IA Pipeline Failed! Check Console Output.'
-        }
-
-        always {
-            echo 'Second-IA SonarQube Practical Completed.'
+        stage('Package') {
+            steps {
+                sh 'mvn package -DskipTests'
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+            }
         }
     }
 }
